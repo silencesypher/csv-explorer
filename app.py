@@ -19,4 +19,16 @@ def show_data():
 
 @app.route("/summary")
 def show_summary():
-    return df.agg(['mean', 'std']).to_html()
+    return df.describe().to_html()
+
+@app.route("/column/<col>")
+def show_column(col):
+    if col not in df.columns:
+        return "Column not found", 404
+    return df[col].describe().to_frame().to_html()
+
+@app.route("/row/<int:index>")
+def show_row(index):
+    if index < 0 or index >= len(df):
+        return "Row not found", 404
+    return df.iloc[index].to_frame().to_html()
