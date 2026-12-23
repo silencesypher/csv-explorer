@@ -16,3 +16,7 @@ def home():
 @app.route("/data")
 def show_data():
     return df.to_html()
+
+@app.route("/summary")
+def show_summary():
+    return df.agg(['mean', 'std']).to_html()
