@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>CSV Explorer</h1>
+  <h2>Columns</h2>
+  <ul>
+    {% for col in columns %}
+      <li><a href="{{ url_for('show_column', col=col) }}">{{ col }}</a></li>
+    {% endfor %}
+  </ul>
+{% endblock %}
