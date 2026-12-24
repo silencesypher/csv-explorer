@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Data</h1>
+
+  <form method="get" action="{{ url_for('show_data') }}">
+    <label>Search in
+      <select name="column">
+        {% for col in columns %}
+          <option value="{{ col }}" {% if col == column %}selected{% endif %}>{{ col }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>for <input name="q" value="{{ q }}"></label>
+
+    <label>Sort by
+      <select name="sort">
+        <option value="">(none)</option>
+        {% for col in columns %}
+          <option value="{{ col }}" {% if col == sort %}selected{% endif %}>{{ col }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Order
+      <select name="order">
+        <option value="asc">ascending</option>
+        <option value="desc" {% if order == "desc" %}selected{% endif %}>descending</option>
+      </select>
+    </label>
+
+    <label>Rows <input type="number" name="rows" min="1" value="{{ rows or '' }}"></label>
+    <button>Apply</button>
+    <a href="{{ url_for('show_data') }}">Reset</a>
+  </form>
+
+  <p>Showing {{ shown }} of {{ total }} rows</p>
+  {{ table | safe }}
+{% endblock %}

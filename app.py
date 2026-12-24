@@ -1,4 +1,4 @@
-from flask import Flask, render_template
+from flask import Flask, render_template, request
 import pandas as pd
 
 app = Flask(__name__)
@@ -15,7 +15,38 @@ def home():
 
 @app.route("/data")
 def show_data():
-    return render_template("table.html", title="Data", table=df.to_html())
+    # Read the options from the URL, e.g. /data?sort=age&order=desc&rows=2
+    column = request.args.get("column", df.columns[0])
+    q = request.args.get("q", "").strip()
+    sort = request.args.get("sort", "")
+    order = request.args.get("order", "asc")
+    rows = request.args.get("rows", type=int)
+
+    # Anyone can type anything in a URL, so check column names before using them
+    if column not in df.columns or (sort and sort not in df.columns):
+        return "Unknown column", 400
+
+    result = df
+    if q:
+        matches = result[column].astype(str).str.contains(q, case=False, regex=False, na=False)
+        result = result[matches]
+    if sort:
+        result = result.sort_values(sort, ascending=(order != "desc"))
+    if rows and rows > 0:
+        result = result.head(rows)
+
+    return render_template(
+        "data.html",
+        table=result.to_html(),
+        columns=df.columns,
+        column=column,
+        q=q,
+        sort=sort,
+        order=order,
+        rows=rows,
+        shown=len(result),
+        total=len(df),
+    )
 
 @app.route("/summary")
 def show_summary():
