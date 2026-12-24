@@ -1,17 +1,56 @@
-from flask import Flask, render_template, request
+from pathlib import Path
+
+from flask import Flask, redirect, render_template, request, url_for
+from werkzeug.utils import secure_filename
 import pandas as pd
 
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024  # reject uploads over 10 MB
+
+UPLOAD_FOLDER = Path(app.root_path) / "uploads"
+UPLOAD_FOLDER.mkdir(exist_ok=True)
 
 df = pd.DataFrame({
     "name": ["Asha", "Ravi", "Meera", "Kabir"],
     "age": [21, 23, 22, 25],
     "score": [88, 74, 91, 67],
 })
+current_file = "sample data"
 
 @app.route("/")
 def home():
-    return render_template("home.html", columns=df.columns)
+    return render_template("home.html", columns=df.columns, filename=current_file)
+
+@app.route("/upload", methods=["GET", "POST"])
+def upload():
+    global df, current_file  # shared by every visitor for now; Lesson 4 fixes this
+
+    # GET: the user is just opening the page
+    if request.method == "GET":
+        return render_template("upload.html")
+
+    # POST: the user has submitted the form
+    file = request.files.get("file")
+    if file is None or file.filename == "":
+        return render_template("upload.html", error="Please choose a file."), 400
+    if not file.filename.lower().endswith(".csv"):
+        return render_template("upload.html", error="Only .csv files are allowed."), 400
+
+    try:
+        new_df = pd.read_csv(file)
+    except (pd.errors.EmptyDataError, pd.errors.ParserError, UnicodeDecodeError):
+        return render_template("upload.html", error="That file could not be read as a CSV."), 400
+    if new_df.empty:
+        return render_template("upload.html", error="That CSV has no rows."), 400
+
+    # Reading moved us to the end of the file, so go back to the start before saving
+    filename = secure_filename(file.filename)
+    file.seek(0)
+    file.save(UPLOAD_FOLDER / filename)
+
+    df = new_df
+    current_file = filename
+    return redirect(url_for("show_data"))
 
 @app.route("/data")
 def show_data():
@@ -52,7 +91,7 @@ def show_data():
 def show_summary():
     return render_template("table.html", title="Summary", table=df.describe().to_html())
 
-@app.route("/column/<col>")
+@app.route("/column/<path:col>")
 def show_column(col):
     if col not in df.columns:
         return "Column not found", 404

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
   <h1>CSV Explorer</h1>
+  <p>Current file: {{ filename }}</p>
   <h2>Columns</h2>
   <ul>
     {% for col in columns %}
