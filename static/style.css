@@ -1,0 +1,45 @@
+body {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 1rem;
+  font-family: system-ui, sans-serif;
+  color: #191919;
+  background: #ffffff;
+}
+
+a { color: #1f68bb; }
+
+nav {
+  display: flex;
+  gap: 1.5rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #dddddd;
+}
+
+.flash {
+  padding: 0.75rem 1rem;
+  border-left: 4px solid #257de0;
+  background: #eef5fd;
+}
+
+/* The search and sort form on the data page */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: center;
+}
+
+/* pandas gives every table the class "dataframe" */
+.table-wrap { overflow-x: auto; }
+.dataframe { border-collapse: collapse; border: none; }
+.dataframe th, .dataframe td {
+  padding: 0.4rem 0.8rem;
+  border: none;
+  border-bottom: 1px solid #dddddd;
+  text-align: right;
+}
+.dataframe thead th { background: #f5f5f5; }
+.dataframe tbody tr:hover { background: #f5f9fe; }
+
+.chart { display: block; max-width: 100%; height: auto; }

@@ -2,8 +2,10 @@ import os
 import uuid
 from pathlib import Path
 
-from flask import Flask, flash, redirect, render_template, request, session, url_for
+from flask import Flask, flash, redirect, render_template, request, send_file, session, url_for
 import pandas as pd
+
+import charts
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024  # reject uploads over 10 MB
@@ -121,7 +123,14 @@ def show_column(col):
     if col not in df.columns:
         return "Column not found", 404
     table = df[col].describe().to_frame().to_html()
-    return render_template("table.html", title=f"Column: {col}", table=table)
+    return render_template("column.html", col=col, table=table, has_chart=charts.can_chart(df[col]))
+
+@app.route("/chart/<path:col>")
+def column_chart(col):
+    df = load_df()
+    if col not in df.columns or not charts.can_chart(df[col]):
+        return "Chart not found", 404
+    return send_file(charts.draw_column(df[col]), mimetype="image/png")
 
 @app.route("/row/<int:index>")
 def show_row(index):

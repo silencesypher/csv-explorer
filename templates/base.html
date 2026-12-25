@@ -1,6 +1,10 @@
 <!doctype html>
 <html>
-<head><title>CSV Explorer</title></head>
+<head>
+  <title>CSV Explorer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
 <body>
   <nav>
     <a href="{{ url_for('home') }}">Home</a>
@@ -9,7 +13,7 @@
     <a href="{{ url_for('upload') }}">Upload</a>
   </nav>
   {% for message in get_flashed_messages() %}
-    <p><strong>{{ message }}</strong></p>
+    <p class="flash">{{ message }}</p>
   {% endfor %}
   {% block content %}{% endblock %}
 </body>
