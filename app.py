@@ -1,30 +1,43 @@
+import os
+import uuid
 from pathlib import Path
 
-from flask import Flask, redirect, render_template, request, url_for
-from werkzeug.utils import secure_filename
+from flask import Flask, flash, redirect, render_template, request, session, url_for
 import pandas as pd
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024  # reject uploads over 10 MB
+# Signs the session cookie. "dev" is fine on your own computer, but never online.
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev")
 
 UPLOAD_FOLDER = Path(app.root_path) / "uploads"
 UPLOAD_FOLDER.mkdir(exist_ok=True)
 
-df = pd.DataFrame({
+SAMPLE_DF = pd.DataFrame({
     "name": ["Asha", "Ravi", "Meera", "Kabir"],
     "age": [21, 23, 22, 25],
     "score": [88, 74, 91, 67],
 })
-current_file = "sample data"
+
+def load_df():
+    """Return the current visitor's data, or the sample data if they have no file."""
+    if "file_id" not in session:
+        return SAMPLE_DF
+
+    path = UPLOAD_FOLDER / session["file_id"]
+    if not path.exists():
+        session.clear()
+        flash("Your file is no longer available, so you're seeing the sample data.")
+        return SAMPLE_DF
+    return pd.read_csv(path)
 
 @app.route("/")
 def home():
-    return render_template("home.html", columns=df.columns, filename=current_file)
+    df = load_df()
+    return render_template("home.html", columns=df.columns)
 
 @app.route("/upload", methods=["GET", "POST"])
 def upload():
-    global df, current_file  # shared by every visitor for now; Lesson 4 fixes this
-
     # GET: the user is just opening the page
     if request.method == "GET":
         return render_template("upload.html")
@@ -44,16 +57,26 @@ def upload():
         return render_template("upload.html", error="That CSV has no rows."), 400
 
     # Reading moved us to the end of the file, so go back to the start before saving
-    filename = secure_filename(file.filename)
+    # A random name stops two visitors' files from overwriting each other
+    file_id = f"{uuid.uuid4().hex}.csv"
     file.seek(0)
-    file.save(UPLOAD_FOLDER / filename)
+    file.save(UPLOAD_FOLDER / file_id)
 
-    df = new_df
-    current_file = filename
+    # Remember this visitor's file in their session
+    session["file_id"] = file_id
+    session["file_name"] = file.filename
+    flash(f"Uploaded {file.filename} ({len(new_df)} rows).")
     return redirect(url_for("show_data"))
+
+@app.route("/reset", methods=["POST"])
+def reset():
+    session.clear()
+    flash("Switched back to the sample data.")
+    return redirect(url_for("home"))
 
 @app.route("/data")
 def show_data():
+    df = load_df()
     # Read the options from the URL, e.g. /data?sort=age&order=desc&rows=2
     column = request.args.get("column", df.columns[0])
     q = request.args.get("q", "").strip()
@@ -89,10 +112,12 @@ def show_data():
 
 @app.route("/summary")
 def show_summary():
+    df = load_df()
     return render_template("table.html", title="Summary", table=df.describe().to_html())
 
 @app.route("/column/<path:col>")
 def show_column(col):
+    df = load_df()
     if col not in df.columns:
         return "Column not found", 404
     table = df[col].describe().to_frame().to_html()
@@ -100,6 +125,7 @@ def show_column(col):
 
 @app.route("/row/<int:index>")
 def show_row(index):
+    df = load_df()
     if index < 0 or index >= len(df):
         return "Row not found", 404
     table = df.iloc[index].to_frame().to_html()
@@ -107,9 +133,11 @@ def show_row(index):
 
 @app.route("/api/shape")
 def api_shape():
+    df = load_df()
     rows, columns = df.shape
     return {"rows": rows, "columns": columns}
 
 @app.route("/api/summary")
 def api_summary():
+    df = load_df()
     return df.describe().to_dict()

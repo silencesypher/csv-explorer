@@ -1,7 +1,12 @@
 {% extends "base.html" %}
 {% block content %}
   <h1>CSV Explorer</h1>
-  <p>Current file: {{ filename }}</p>
+  <p>Current file: {{ session.get("file_name", "sample data") }}</p>
+  {% if "file_id" in session %}
+    <form method="post" action="{{ url_for('reset') }}">
+      <button>Use sample data</button>
+    </form>
+  {% endif %}
   <h2>Columns</h2>
   <ul>
     {% for col in columns %}
